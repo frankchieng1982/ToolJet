@@ -1487,6 +1487,7 @@ export class AppImportExportService {
         options,
         dataSourceId: dataSourceForAppVersion.id,
         appVersionId: appResourceMappings.appVersionMapping[importingAppVersion.id],
+        isFavorite: importingQuery.isFavorite,
       });
 
       await manager.save(newQuery);
@@ -2204,6 +2205,7 @@ export class AppImportExportService {
         name: query.name,
         dataSourceId: !dataSourceId ? defaultDataSourceIds[query.kind] : dataSourceId,
         appVersionId: query.appVersionId,
+        isFavorite: query.isFavorite,
         options:
           dataSourceId == defaultDataSourceIds['tooljetdb']
             ? this.replaceTooljetDbTableIds(
