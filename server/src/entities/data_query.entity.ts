@@ -35,6 +35,9 @@ export class DataQuery extends BaseEntity {
   @Column({ name: 'app_version_id' })
   appVersionId: string;
 
+  @Column({ name: 'is_favorite', default: false })
+  isFavorite: boolean;
+
   @CreateDateColumn({ default: () => 'now()', name: 'created_at' })
   createdAt: Date;
 

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { Tooltip } from 'react-tooltip';
 import { ToolTip } from '@/_components/ToolTip';
 // import { Confirm } from '../Viewer/Confirm';
@@ -13,6 +13,7 @@ import { Confirm } from '@/AppBuilder/Viewer/Confirm';
 // TODO: enable delete query confirmation popup
 import { Button as ButtonComponent } from '@/components/ui/Button/Button.jsx';
 import SolidIcon from '@/_ui/Icon/SolidIcons';
+import BulkIcon from '@/_ui/Icon/BulkIcons';
 import { QueryRenameInput } from './QueryRenameInput';
 
 export const QueryCard = ({ dataQuery, darkMode = false, localDs }) => {
@@ -25,6 +26,7 @@ export const QueryCard = ({ dataQuery, darkMode = false, localDs }) => {
   const isDeletingQueryInProcess = useStore((state) => state.dataQuery.isDeletingQueryInProcess);
   const renameQuery = useStore((state) => state.dataQuery.renameQuery);
   const deleteDataQueries = useStore((state) => state.dataQuery.deleteDataQueries);
+  const toggleFavorite = useStore((state) => state.dataQuery.toggleFavorite);
   const setPreviewData = useStore((state) => state.queryPanel.setPreviewData);
   const shouldFreeze = useStore((state) => state.getShouldFreeze());
 
@@ -34,6 +36,7 @@ export const QueryCard = ({ dataQuery, darkMode = false, localDs }) => {
   const deleteDataQuery = useStore((state) => state.queryPanel.deleteDataQuery);
   const isRenaming = renamingQueryId === dataQuery.id;
   const isDeleting = deletingQueryId === dataQuery.id;
+  const isFavorite = dataQuery.is_favorite ?? false;
 
   const hasPermissions =
     selectedDataSourceScope === 'global'
@@ -72,6 +75,11 @@ export const QueryCard = ({ dataQuery, darkMode = false, localDs }) => {
     deleteDataQueries(dataQuery?.id);
     setPreviewData(null);
   };
+
+  const handleToggleFavorite = useCallback((e) => {
+    e.stopPropagation();
+    toggleFavorite(dataQuery.id, !isFavorite);
+  }, [dataQuery.id, isFavorite, toggleFavorite]);
 
   const getTooltip = () => {
     const permission = dataQuery.permissions?.[0];
@@ -127,7 +135,22 @@ export const QueryCard = ({ dataQuery, darkMode = false, localDs }) => {
           {isRenaming ? (
             <QueryRenameInput dataQuery={dataQuery} darkMode={darkMode} onUpdate={updateQueryName} />
           ) : (
-            <div className="query-name" data-cy={`list-query-${dataQuery.name.toLowerCase()}`}>
+            <div className="query-name d-flex align-items-center" data-cy={`list-query-${dataQuery.name.toLowerCase()}`}>
+              <ToolTip message={isFavorite ? '取消收藏' : '收藏查询'}>
+                <button
+                  className="d-flex align-items-center justify-content-center p-0 border-0 bg-transparent cursor-pointer"
+                  onClick={handleToggleFavorite}
+                  style={{ marginRight: '4px' }}
+                  data-cy={`query-favorite-btn-${dataQuery.name.toLowerCase()}`}
+                >
+                  <BulkIcon
+                    name="pin"
+                    width={14}
+                    fill={isFavorite ? '#FFD700' : 'var(--icon-weak)'}
+                    className={isFavorite ? 'tw-opacity-100' : 'tw-opacity-40 hover:tw-opacity-100'}
+                  />
+                </button>
+              </ToolTip>
               <ToolTip
                 message={decodeEntities(dataQuery.name)}
                 show={queryNameEleRef.current?.offsetWidth > 150}

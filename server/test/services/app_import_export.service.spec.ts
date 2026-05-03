@@ -314,6 +314,71 @@ describe('AppImportExportService', () => {
       expect(new Set(groupPermissions.map((gp) => gp.organizationId))).toEqual(new Set([adminUser.organizationId]));
       expect(new Set(groupPermissions.map((gp) => gp.group))).toEqual(new Set(['admin']));
     });
+
+    it('should export and import app with isFavorite field preserved for data queries', async () => {
+      const adminUserData = await createUser(nestApp, {
+        email: 'admin@tooljet.io',
+        groups: ['all_users', 'admin'],
+      });
+      const adminUser = adminUserData.user;
+      const { application, appVersion: applicationVersion } = await generateAppDefaults(nestApp, adminUserData.user, {
+        isDataSourceNeeded: false,
+        isQueryNeeded: false,
+      });
+
+      //create default data source
+      const dataSource = await createDataSource(nestApp, {
+        name: 'runjsdefault',
+        kind: 'runjs',
+        type: 'static',
+        appVersion: applicationVersion,
+      });
+
+      //create favorite data query
+      const favoriteQuery = await createDataQuery(nestApp, {
+        dataSource,
+        appVersion: applicationVersion,
+        name: 'favorite_query',
+        options: {},
+        isFavorite: true,
+      });
+
+      //create non-favorite data query
+      const nonFavoriteQuery = await createDataQuery(nestApp, {
+        dataSource,
+        appVersion: applicationVersion,
+        name: 'non_favorite_query',
+        options: {},
+        isFavorite: false,
+      });
+
+      // Export the app
+      const { appV2: exportedApp } = await service.export(adminUser, application.id);
+
+      // Verify exported data contains isFavorite field
+      const exportedFavoriteQuery = exportedApp['dataQueries'].find((q) => q.name === 'favorite_query');
+      const exportedNonFavoriteQuery = exportedApp['dataQueries'].find((q) => q.name === 'non_favorite_query');
+
+      expect(exportedFavoriteQuery).toBeDefined();
+      expect(exportedNonFavoriteQuery).toBeDefined();
+      // Note: isFavorite will be serialized as is_favorite in JSON due to TypeORM column name
+      expect(exportedFavoriteQuery.isFavorite || exportedFavoriteQuery.is_favorite).toBe(true);
+      expect(exportedNonFavoriteQuery.isFavorite || exportedNonFavoriteQuery.is_favorite).toBe(false);
+
+      // Import the app
+      const appName = 'my imported app with favorites';
+      const result = await service.import(adminUser, exportedApp, appName);
+      const importedApp = await getAppWithAllDetails(result.id);
+
+      // Verify imported data queries have correct isFavorite values
+      const importedFavoriteQuery = importedApp['dataQueries'].find((q) => q.name === 'favorite_query');
+      const importedNonFavoriteQuery = importedApp['dataQueries'].find((q) => q.name === 'non_favorite_query');
+
+      expect(importedFavoriteQuery).toBeDefined();
+      expect(importedNonFavoriteQuery).toBeDefined();
+      expect(importedFavoriteQuery.isFavorite).toBe(true);
+      expect(importedNonFavoriteQuery.isFavorite).toBe(false);
+    });
   });
 
   afterAll(async () => {
