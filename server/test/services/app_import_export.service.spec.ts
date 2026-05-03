@@ -356,14 +356,15 @@ describe('AppImportExportService', () => {
       const { appV2: exportedApp } = await service.export(adminUser, application.id);
 
       // Verify exported data contains isFavorite field
+      // Note: export() uses QueryBuilder directly, returns TypeORM entities with property name 'isFavorite'
       const exportedFavoriteQuery = exportedApp['dataQueries'].find((q) => q.name === 'favorite_query');
       const exportedNonFavoriteQuery = exportedApp['dataQueries'].find((q) => q.name === 'non_favorite_query');
 
       expect(exportedFavoriteQuery).toBeDefined();
       expect(exportedNonFavoriteQuery).toBeDefined();
-      // Note: isFavorite will be serialized as is_favorite in JSON due to TypeORM column name
-      expect(exportedFavoriteQuery.isFavorite || exportedFavoriteQuery.is_favorite).toBe(true);
-      expect(exportedNonFavoriteQuery.isFavorite || exportedNonFavoriteQuery.is_favorite).toBe(false);
+      // Directly check isFavorite property (TypeORM entity property name)
+      expect(exportedFavoriteQuery.isFavorite).toBe(true);
+      expect(exportedNonFavoriteQuery.isFavorite).toBe(false);
 
       // Import the app
       const appName = 'my imported app with favorites';
