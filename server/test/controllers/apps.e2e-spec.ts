@@ -1744,6 +1744,83 @@ describe('apps controller', () => {
 
           await logoutUser(app, adminUserData['tokenCookie'], adminUserData.user.defaultOrganizationId);
         });
+
+        it('should preserve isFavorite field when creating new app version', async () => {
+          const adminUserData = await createUser(app, {
+            email: 'admin@tooljet.io',
+            groups: ['all_users', 'admin'],
+          });
+
+          const loggedUser = await authenticateUser(app);
+          adminUserData['tokenCookie'] = loggedUser.tokenCookie;
+
+          const { application, appVersion: initialVersion, dataSource } = await generateAppDefaults(
+            app,
+            adminUserData.user,
+            {
+              isQueryNeeded: false,
+            }
+          );
+
+          // Create favorite query
+          const favoriteQuery = await createDataQuery(app, {
+            dataSource,
+            appVersion: initialVersion,
+            name: 'favorite_query',
+            options: { method: 'get' },
+            isFavorite: true,
+          });
+
+          // Create non-favorite query
+          const nonFavoriteQuery = await createDataQuery(app, {
+            dataSource,
+            appVersion: initialVersion,
+            name: 'non_favorite_query',
+            options: { method: 'get' },
+            isFavorite: false,
+          });
+
+          // Verify initial values
+          await favoriteQuery.reload();
+          await nonFavoriteQuery.reload();
+          expect(favoriteQuery.isFavorite).toBe(true);
+          expect(nonFavoriteQuery.isFavorite).toBe(false);
+
+          const developmentEnv = await getAppEnvironment(null, 1);
+
+          // Create new version from initial version
+          const createVersionResponse = await request(app.getHttpServer())
+            .post(`/api/apps/${application.id}/versions`)
+            .set('tj-workspace-id', adminUserData.user.defaultOrganizationId)
+            .set('Cookie', adminUserData['tokenCookie'])
+            .send({
+              versionName: 'v1',
+              versionFromId: initialVersion.id,
+              environmentId: developmentEnv.id,
+            });
+
+          expect(createVersionResponse.statusCode).toBe(201);
+          const newVersionId = createVersionResponse.body.id;
+
+          // Get all data queries and filter by new version
+          const allDataQueries = await getManager().find(DataQuery);
+
+          // Find queries in new version
+          const newVersionQueries = allDataQueries.filter((q) => q.appVersionId === newVersionId);
+
+          expect(newVersionQueries.length).toBe(2);
+
+          // Verify isFavorite is preserved
+          const newFavoriteQuery = newVersionQueries.find((q) => q.name === 'favorite_query');
+          const newNonFavoriteQuery = newVersionQueries.find((q) => q.name === 'non_favorite_query');
+
+          expect(newFavoriteQuery).toBeDefined();
+          expect(newNonFavoriteQuery).toBeDefined();
+          expect(newFavoriteQuery.isFavorite).toBe(true);
+          expect(newNonFavoriteQuery.isFavorite).toBe(false);
+
+          await logoutUser(app, adminUserData['tokenCookie'], adminUserData.user.defaultOrganizationId);
+        });
       });
     });
     //deleted the definifion spec while with no versionFrom it will return 500 from server

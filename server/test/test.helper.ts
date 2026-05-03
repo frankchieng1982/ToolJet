@@ -561,7 +561,10 @@ export async function createDataSource(
   return dataSource;
 }
 
-export async function createDataQuery(nestApp, { name = 'defaultquery', dataSource, appVersion, options }: any) {
+export async function createDataQuery(
+  nestApp,
+  { name = 'defaultquery', dataSource, appVersion, options, isFavorite = false }: any
+) {
   let dataQueryRepository: Repository<DataQuery>;
   dataQueryRepository = nestApp.get('DataQueryRepository');
 
@@ -571,6 +574,7 @@ export async function createDataQuery(nestApp, { name = 'defaultquery', dataSour
       options,
       dataSource,
       appVersion,
+      isFavorite,
       createdAt: new Date(),
       updatedAt: new Date(),
     })

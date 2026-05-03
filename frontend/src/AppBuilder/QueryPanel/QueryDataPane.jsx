@@ -91,7 +91,9 @@ export const QueryDataPane = ({ darkMode }) => {
         filterDataQueries.push(result.item);
         return true;
       });
-      setFilteredQueries(filterDataQueries);
+      const favoriteQueries = filterDataQueries.filter((q) => q.is_favorite);
+      const nonFavoriteQueries = filterDataQueries.filter((q) => !q.is_favorite);
+      setFilteredQueries([...favoriteQueries, ...nonFavoriteQueries]);
     } else {
       setFilteredQueries(queries);
     }
@@ -181,10 +183,59 @@ export const QueryDataPane = ({ darkMode }) => {
             }`}
           >
             <div>
-              {/* TODO: replace/add filter query logic here */}
-              {filteredQueries.map((query) => (
-                <QueryCard key={query.id} dataQuery={query} darkMode={darkMode} localDs={!!isDataSourceLocal(query)} />
-              ))}
+              {/* Favorite queries section */}
+              {filteredQueries.some((q) => q.is_favorite) && (
+                <>
+                  <div
+                    className={`d-flex align-items-center px-3 py-2 ${darkMode ? 'bg-dark-gray' : 'bg-gray-50'}`}
+                    style={{ borderBottom: '1px solid var(--border-default)' }}
+                  >
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                      收藏的查询
+                    </span>
+                  </div>
+                  {filteredQueries
+                    .filter((q) => q.is_favorite)
+                    .map((query) => (
+                      <QueryCard
+                        key={query.id}
+                        dataQuery={query}
+                        darkMode={darkMode}
+                        localDs={!!isDataSourceLocal(query)}
+                      />
+                    ))}
+                </>
+              )}
+
+              {/* Non-favorite queries section */}
+              {filteredQueries.some((q) => !q.is_favorite) && (
+                <>
+                  {filteredQueries.some((q) => q.is_favorite) && (
+                    <div
+                      className={`d-flex align-items-center px-3 py-2 ${darkMode ? 'bg-dark-gray' : 'bg-gray-50'}`}
+                      style={{
+                        borderTop: filteredQueries.some((q) => q.is_favorite) ? '1px solid var(--border-default)' : 'none',
+                        borderBottom: '1px solid var(--border-default)',
+                      }}
+                    >
+                      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                        全部查询
+                      </span>
+                    </div>
+                  )}
+                  {filteredQueries
+                    .filter((q) => !q.is_favorite)
+                    .map((query) => (
+                      <QueryCard
+                        key={query.id}
+                        dataQuery={query}
+                        darkMode={darkMode}
+                        localDs={!!isDataSourceLocal(query)}
+                      />
+                    ))}
+                </>
+              )}
+
               {!isFreezed && <QueryCardMenu darkMode={darkMode} />}
               {licenseValid && (
                 <AppPermissionsModal

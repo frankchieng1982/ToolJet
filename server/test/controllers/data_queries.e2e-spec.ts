@@ -657,6 +657,64 @@ describe('data queries controller', () => {
     expect(response.statusCode).toBe(401);
   });
 
+  it('should return is_favorite field in data_queries API response (read link verification)', async () => {
+    const adminUserData = await createUser(app, {
+      email: 'admin@tooljet.io',
+      groups: ['all_users', 'admin'],
+    });
+    const { dataSource, appVersion } = await generateAppDefaults(app, adminUserData.user, {
+      isQueryNeeded: false,
+    });
+
+    const loggedUser = await authenticateUser(app, adminUserData.user.email);
+    adminUserData['tokenCookie'] = loggedUser.tokenCookie;
+
+    // Create favorite query
+    const favoriteQuery = await createDataQuery(app, {
+      dataSource,
+      appVersion,
+      name: 'favorite_query',
+      kind: 'restapi',
+      options: { method: 'get' },
+      isFavorite: true,
+    });
+
+    // Create non-favorite query
+    const nonFavoriteQuery = await createDataQuery(app, {
+      dataSource,
+      appVersion,
+      name: 'non_favorite_query',
+      kind: 'restapi',
+      options: { method: 'get' },
+      isFavorite: false,
+    });
+
+    // Call API to get data queries (this simulates reloading Query Panel)
+    const response = await request(app.getHttpServer())
+      .get(`/api/data_queries?app_version_id=${appVersion.id}`)
+      .set('tj-workspace-id', adminUserData.user.defaultOrganizationId)
+      .set('Cookie', adminUserData['tokenCookie']);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.data_queries).toBeDefined();
+    expect(response.body.data_queries.length).toBe(2);
+
+    // Verify is_favorite field is present in API response
+    // Note: API uses snake_case (is_favorite), not camelCase (isFavorite)
+    const returnedFavoriteQuery = response.body.data_queries.find((q) => q.name === 'favorite_query');
+    const returnedNonFavoriteQuery = response.body.data_queries.find((q) => q.name === 'non_favorite_query');
+
+    expect(returnedFavoriteQuery).toBeDefined();
+    expect(returnedNonFavoriteQuery).toBeDefined();
+
+    // Verify is_favorite is explicitly defined and has correct boolean value
+    expect(returnedFavoriteQuery.is_favorite).toBeDefined();
+    expect(returnedFavoriteQuery.is_favorite).toBe(true);
+
+    expect(returnedNonFavoriteQuery.is_favorite).toBeDefined();
+    expect(returnedNonFavoriteQuery.is_favorite).toBe(false);
+  });
+
   afterAll(async () => {
     await app.close();
   });

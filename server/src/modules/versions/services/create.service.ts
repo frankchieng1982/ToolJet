@@ -131,6 +131,7 @@ export class VersionsCreateService implements IVersionsCreateService {
               options: dataQuery.options,
               dataSourceId: newDataSource.id,
               appVersionId: appVersion.id,
+              isFavorite: dataQuery.isFavorite,
             };
             const newQuery = await manager.save(manager.create(DataQuery, dataQueryParams));
 
@@ -163,6 +164,7 @@ export class VersionsCreateService implements IVersionsCreateService {
             options: globalQuery.options,
             dataSourceId: globalQuery.dataSourceId,
             appVersionId: appVersion.id,
+            isFavorite: globalQuery.isFavorite,
           };
 
           const newQuery = await manager.save(manager.create(DataQuery, dataQueryParams));
