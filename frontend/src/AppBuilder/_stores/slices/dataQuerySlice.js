@@ -536,6 +536,48 @@ export const createDataQuerySlice = (set, get) => ({
         return Promise.reject(error);
       }
     },
+    toggleFavorite: (queryId, isFavorite, moduleId = 'canvas') => {
+      const setIsAppSaving = get().setIsAppSaving;
+      const versionId = get().currentVersionId;
+      const query = get().dataQuery.queries.modules[moduleId].find((q) => q.id === queryId);
+
+      if (!query) return;
+
+      set((state) => {
+        state.dataQuery.queries.modules[moduleId] = state.dataQuery.queries.modules[moduleId].map((q) => {
+          if (q.id === queryId) {
+            return { ...q, is_favorite: isFavorite };
+          }
+          return q;
+        });
+      });
+
+      setIsAppSaving(true);
+      dataqueryService
+        .update(queryId, versionId, query.name, query.options, query.data_source_id, isFavorite)
+        .then((data) => {
+          set((state) => {
+            state.dataQuery.queries.modules[moduleId] = state.dataQuery.queries.modules[moduleId].map((q) => {
+              if (q.id === queryId) {
+                return { ...q, updated_at: data?.updated_at };
+              }
+              return q;
+            });
+          });
+        })
+        .catch((error) => {
+          toast.error(`Failed to update favorite: ${error.message ?? error.error}`);
+          set((state) => {
+            state.dataQuery.queries.modules[moduleId] = state.dataQuery.queries.modules[moduleId].map((q) => {
+              if (q.id === queryId) {
+                return { ...q, is_favorite: !isFavorite };
+              }
+              return q;
+            });
+          });
+        })
+        .finally(() => setIsAppSaving(false));
+    },
     performDeletionUpdationAndCreationOfQuery: (queriesInfo, moduleId = 'canvas') => {
       if (!(queriesInfo?.delete?.length || queriesInfo?.update?.length || queriesInfo?.create?.length)) return;
 

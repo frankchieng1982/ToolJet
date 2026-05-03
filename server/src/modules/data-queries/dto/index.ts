@@ -33,6 +33,9 @@ export class CreateDataQueryDto {
   @IsObject()
   @IsOptional()
   resolvedOptions: object;
+
+  @IsOptional()
+  is_favorite: boolean;
 }
 
 export class UpdateDataQueryDto extends PartialType(CreateDataQueryDto) {}

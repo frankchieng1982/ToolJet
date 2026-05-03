@@ -56,7 +56,7 @@ export class DataQueriesService implements IDataQueriesService {
   }
 
   async create(user: User, dataSource: DataSource, dataQueryDto: CreateDataQueryDto) {
-    const { kind, name, options, app_version_id: appVersionId } = dataQueryDto;
+    const { kind, name, options, app_version_id: appVersionId, is_favorite: isFavorite } = dataQueryDto;
 
     await this.dataQueryUtilService.validateQueryActionsAgainstEnvironment(
       user.defaultOrganizationId,
@@ -71,6 +71,7 @@ export class DataQueriesService implements IDataQueriesService {
           options,
           dataSourceId: dataSource.id,
           appVersionId,
+          isFavorite: isFavorite ?? false,
         },
         manager
       );
@@ -99,7 +100,7 @@ export class DataQueriesService implements IDataQueriesService {
   }
 
   async update(user: User, versionId: string, dataQueryId: string, updateDataQueryDto: UpdateDataQueryDto) {
-    const { name, options } = updateDataQueryDto;
+    const { name, options, is_favorite: isFavorite } = updateDataQueryDto;
 
     await this.dataQueryUtilService.validateQueryActionsAgainstEnvironment(
       user.defaultOrganizationId,
@@ -107,8 +108,13 @@ export class DataQueriesService implements IDataQueriesService {
       'You cannot update queries in the promoted version.'
     );
 
+    const updateData: Partial<DataQuery> = {};
+    if (name !== undefined) updateData.name = name;
+    if (options !== undefined) updateData.options = options;
+    if (isFavorite !== undefined) updateData.isFavorite = isFavorite;
+
     await dbTransactionWrap(async (manager: EntityManager) => {
-      await this.dataQueryRepository.updateOne(dataQueryId, { name, options }, manager);
+      await this.dataQueryRepository.updateOne(dataQueryId, updateData, manager);
     });
 
     // Queue history capture after successful data query update
